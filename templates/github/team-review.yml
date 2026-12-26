@@ -1,0 +1,77 @@
+# Review en security van het agent-team op elke PR, in GitHub Actions.
+#
+# Kopieer dit bestand naar .github/workflows/team-review.yml in het project (bijvoorbeeld MarcsWijnClubNextGen).
+# Nodig, als secret van die repository:
+#   - CLAUDE_CODE_OAUTH_TOKEN (maak hem met `claude setup-token`) of ANTHROPIC_API_KEY
+#   - FACTORY_READ_TOKEN: alleen zolang software-factory privé is. Een fine-grained token met
+#     alleen "Contents: read" op software-factory. Is de repository openbaar, haal de regel `token:` dan weg.
+#
+# Waarom pull_request en niet pull_request_target: een PR uit een fork krijgt zo geen secrets.
+# Elke Action staat op een commit-hash (beveiliging.md A3); Dependabot houdt ze bij.
+
+name: Team-review
+
+on:
+  pull_request:
+    types: [opened, synchronize, ready_for_review, reopened]
+
+concurrency:
+  group: team-review-${{ github.event.pull_request.number }}
+  cancel-in-progress: true
+
+permissions:
+  contents: read
+
+jobs:
+  review:
+    if: github.event.pull_request.draft == false
+    runs-on: ubuntu-latest
+    timeout-minutes: 20
+    permissions:
+      contents: read
+      pull-requests: write
+      id-token: write
+    strategy:
+      fail-fast: false
+      matrix:
+        agent: [reviewer, security]
+    steps:
+      - name: Project uitchecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+          persist-credentials: false
+
+      - name: Specificatie (wine) naast het project zetten, alleen lezen
+        run: git clone --depth 1 https://github.com/aidanvanlatestein-jpg/MarcsWijnClub.git ../wine
+
+      - name: Agent-team uitchecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          repository: aidanvanlatestein-jpg/software-factory
+          path: .factory
+          token: ${{ secrets.FACTORY_READ_TOKEN }}
+          persist-credentials: false
+
+      - name: ${{ matrix.agent }}
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # of: anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          prompt: |
+            Je bent de agent `${{ matrix.agent }}` van het agent-team.
+            Volg de instructies in .factory/plugins/wijn-agent-team/agents/${{ matrix.agent }}.md.
+            De map .factory hoort niet bij het project; review hem niet.
+
+            Er is geen plan.md. Gebruik de beschrijving van PR #${{ github.event.pull_request.number }}
+            (`gh pr view ${{ github.event.pull_request.number }}`) als plan.
+            De diff is `git diff origin/${{ github.base_ref }}...HEAD`.
+
+            Plaats je rapport als één commentaar met
+            `gh pr comment ${{ github.event.pull_request.number }} --body-file <bestand>`,
+            met als eerste regel "## ${{ matrix.agent }}". Schrijf het bestand in /tmp.
+          claude_args: |
+            --max-turns 40
+            --allowedTools "Read,Grep,Glob,Write(/tmp/**),Bash(git diff:*),Bash(git log:*),Bash(git show:*),Bash(git status:*),Bash(gh pr view:*),Bash(gh pr diff:*),Bash(gh pr comment:*),Bash(npm audit:*),Bash(semgrep:*)"

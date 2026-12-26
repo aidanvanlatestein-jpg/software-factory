@@ -1,0 +1,14 @@
+{
+  "name": "wijn-lokaal",
+  "description": "Lokale marketplace met het agent-team voor Marcs wijnclub",
+  "owner": {
+    "name": "aidanvanlatestein-jpg"
+  },
+  "plugins": [
+    {
+      "name": "wijn-agent-team",
+      "source": "./plugins/wijn-agent-team",
+      "description": "Agent-team voor Marcs wijnclub: planner, bouwer, tester, reviewer en security, georkestreerd met /team"
+    }
+  ]
+}
