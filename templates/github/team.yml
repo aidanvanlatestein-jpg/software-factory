@@ -1,0 +1,78 @@
+# Het agent-team in GitHub Actions: een issue met het label "team" start een run van /team.
+#
+# Bron: templates/github/team.yml in aidanvanlatestein-jpg/software-factory.
+# Kopieer dit naar .github/workflows/team.yml in het project. Nodig:
+#   - het secret CLAUDE_CODE_OAUTH_TOKEN (maak het met `claude setup-token`), of ANTHROPIC_API_KEY;
+#   - een label "team" in de repository.
+#
+# Starten:    zet het label "team" op een issue. Titel en beschrijving zijn de opdracht.
+# Antwoorden: reageer op het issue met "@claude" en je keuzes, bijvoorbeeld "@claude 1A 2B".
+#
+# Alleen de eigenaar van de repository kan het team starten. In een openbare repository kan
+# iedereen een issue openen of reageren; dat doet dan niets.
+#
+# De workflow gebruikt het eigen token van GitHub (GITHUB_TOKEN), dus de Claude GitHub App is
+# niet nodig. Gevolg: een PR die het team opent, start zelf geen andere workflows. Het team
+# draait reviewer en security al zelf voordat het de PR opent.
+
+name: Team
+
+on:
+  issues:
+    types: [labeled]
+  issue_comment:
+    types: [created]
+
+concurrency:
+  group: team-issue-${{ github.event.issue.number }}
+  cancel-in-progress: false
+
+permissions:
+  contents: read
+
+jobs:
+  team:
+    if: >-
+      github.event.sender.login == github.repository_owner &&
+      !github.event.issue.pull_request &&
+      contains(github.event.issue.labels.*.name, 'team') &&
+      (
+        (github.event_name == 'issues' && github.event.label.name == 'team') ||
+        (github.event_name == 'issue_comment' && contains(github.event.comment.body, '@claude'))
+      )
+    runs-on: ubuntu-latest
+    timeout-minutes: 300
+    permissions:
+      contents: write
+      pull-requests: write
+      issues: write
+    steps:
+      - name: Project uitchecken
+        uses: actions/checkout@3d3c42e5aac5ba805825da76410c181273ba90b1 # v7.0.1
+        with:
+          fetch-depth: 0
+
+      - name: Specificatie (wine) naast het project zetten, alleen lezen
+        run: git clone --depth 1 https://github.com/aidanvanlatestein-jpg/MarcsWijnClub.git ../wine
+
+      - name: Git-identiteit voor commits van het team
+        run: |
+          git config user.name "github-actions[bot]"
+          git config user.email "41898282+github-actions[bot]@users.noreply.github.com"
+
+      - name: Het team draaien
+        uses: anthropics/claude-code-action@bbf0250c9672175517039bce8e01e0ec1dfc7b23 # v1.0.298
+        env:
+          GH_TOKEN: ${{ github.token }}
+        with:
+          claude_code_oauth_token: ${{ secrets.CLAUDE_CODE_OAUTH_TOKEN }}
+          # of: anthropic_api_key: ${{ secrets.ANTHROPIC_API_KEY }}
+          github_token: ${{ github.token }}
+          plugin_marketplaces: https://github.com/aidanvanlatestein-jpg/software-factory.git
+          plugins: wijn-agent-team@wijn-lokaal
+          prompt: |
+            /wijn-agent-team:team issue ${{ github.event.issue.number }}
+          claude_args: |
+            --max-turns 400
+            --add-dir ../wine
+            --allowedTools "Bash,Read,Write,Edit,MultiEdit,Glob,Grep,Agent,Task,Skill,TodoWrite"
