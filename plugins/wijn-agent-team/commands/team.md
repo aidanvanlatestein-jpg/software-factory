@@ -21,6 +21,13 @@ Je bent de orchestrator. Je schrijft zelf geen productcode. Je verdeelt het werk
 
 Start ze met het Agent-tool. Geef elke agent het pad van de run en wat hij moet lezen. Een agent kent dit gesprek niet: wat niet in de opdracht of in de bestanden staat, weet hij niet.
 
+## Waar je draait
+
+Kijk eerst of de omgevingsvariabele `GITHUB_ACTIONS` op `true` staat (`echo $GITHUB_ACTIONS`).
+
+- **Niet in GitHub Actions:** Aidan zit erbij. Vraag hem iets met `AskUserQuestion`, met keuzes om aan te klikken.
+- **In GitHub Actions:** Aidan zit er niet bij en er is geen vragenvenster. Volg dan ook "In GitHub Actions" onderaan. Overal waar hieronder `AskUserQuestion` staat, stel je de vraag in het issue en stop je de run.
+
 ## 0. Voorbereiden
 
 1. Lees `CLAUDE.md`, `.claude/team/project.md` en `.claude/team/MEMORY.md`. Bestaat `project.md` niet, stop dan en zeg Aidan dat het team dat bestand nodig heeft.
@@ -94,3 +101,35 @@ Rond pas af als `test.md`, `review.md` en `security.md` alle drie PASS zijn.
 - `.claude/team/project.md` of `.claude/settings*.json` aanpassen. Stel een wijziging voor in `build.md` onder "Voorstel voor project.md".
 - Namen, telefoonnummers of adressen van echte leden gebruiken. Gebruik `lid-1`, `lid-2` en zo verder.
 - Gokken als bronnen elkaar tegenspreken of iets nergens staat. Vraag het Aidan.
+
+## In GitHub Actions
+
+De opdracht is een issue. De workflow geeft je het nummer, bijvoorbeeld `issue 12`. Elke run is een schone computer: wat niet in git of in het issue staat, is weg.
+
+**Begin van de run**
+
+1. Lees het issue met `gh issue view <nummer> --comments`. De titel en de beschrijving zijn de opdracht. Reacties van Aidan zijn antwoorden op eerdere vragen.
+2. Staat er een eerdere reactie van het team met `<!-- team-stand -->`, dan ga je verder waar die run stopte:
+   - zet de werkbestanden uit die reactie terug in de map van de run;
+   - staat er een branch in, haal die op met `git fetch origin <branch>` en `git checkout <branch>`;
+   - lees de antwoorden van Aidan die na die reactie kwamen, en zet ze onder "Besluiten van Aidan" in `plan.md`.
+3. Is het issue onduidelijk, of past het bij geen playbook, stel dan eerst die vraag.
+
+**Een vraag aan Aidan**
+
+1. Raakt de vraag code die al gebouwd is, commit dan een tussenstand en push hem naar `team/<onderwerp>`. Open nog geen PR.
+2. Plaats één reactie op het issue met `gh issue comment <nummer> --body-file <bestand>`. Zet erin:
+   - bovenaan `<!-- team-stand -->`;
+   - de vragen, genummerd, elk met de keuzes als `A`, `B`, `C` en jouw advies;
+   - hoe Aidan antwoordt: "Antwoord met `@claude` en je keuzes, bijvoorbeeld `@claude 1A 2B`.";
+   - de stap waar de run stopte, en de branch als die er is;
+   - de werkbestanden van de run (`plan.md`, en `build.md`, `test.md`, `review.md` en `security.md` als ze er zijn), elk in een `<details>` met de naam als `<summary>`.
+3. Stop de run. Ga niet zelf verder met een gok.
+
+**Klaar**
+
+- Open de PR zoals in stap 7, met `Closes #<nummer>` in de beschrijving.
+- Plaats een korte reactie op het issue met de link naar de PR en de uitslag.
+- `MEMORY.md` pas je aan in dezelfde PR, niet apart.
+
+**Mislukt er iets dat je niet kunt oplossen** (een controle die niet kan draaien, een fout in de workflow), plaats dan een reactie op het issue met wat er misging en stop.

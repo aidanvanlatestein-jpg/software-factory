@@ -101,7 +101,14 @@ De werkbestanden van een run staan in `.team/<datum>-<onderwerp>/` van het proje
 
 ## In GitHub Actions
 
-`templates/github/team-review.yml` laat de reviewer en de security-agent elke PR beoordelen en hun rapport als commentaar plaatsen. Kopieer het naar `.github/workflows/` van het project. Wat het nodig heeft, staat bovenaan in het bestand. Elke Action staat op een commit-hash.
+Twee templates in `templates/github/`, om te kopiëren naar `.github/workflows/` van het project. Wat ze nodig hebben, staat bovenaan in elk bestand. Elke Action staat op een commit-hash, en geen van beide heeft de Claude GitHub App nodig.
+
+| Template | Wat het doet |
+| --- | --- |
+| `team.yml` | Een issue met het label `team` start `/team` op een computer van GitHub. Vragen van het team komen als reactie in het issue; je antwoordt met `@claude` en je keuzes. Het resultaat is een PR. Alleen de eigenaar van de repository kan het starten |
+| `team-review.yml` | De reviewer en de security-agent beoordelen elke PR en plaatsen hun rapport als commentaar |
+
+Draait de orchestrator in GitHub Actions (`GITHUB_ACTIONS=true`), dan stelt hij zijn vragen in het issue in plaats van met het vragenvenster. Hij zet dan de werkbestanden en de branch in die reactie, zodat de volgende run verder kan waar hij stopte.
 
 ## Ontwikkelen
 
