@@ -1,6 +1,6 @@
 {
   "name": "wijn-agent-team",
-  "version": "0.2.0",
+  "version": "0.2.1",
   "description": "Software factory: een orchestrator met planner, bouwer, tester, reviewer en security-agent. Start met /team <opdracht>.",
   "author": {
     "name": "aidanvanlatestein-jpg"

@@ -8,8 +8,9 @@
 # Starten:    zet het label "team" op een issue. Titel en beschrijving zijn de opdracht.
 # Antwoorden: reageer op het issue met "@claude" en je keuzes, bijvoorbeeld "@claude 1A 2B".
 #
-# Alleen de eigenaar van de repository kan het team starten. In een openbare repository kan
-# iedereen een issue openen of reageren; dat doet dan niets.
+# Alleen de eigenaar van de repository kan het team starten, en alleen op een issue dat hij
+# zelf schreef. In een openbare repository kan iedereen een issue openen of reageren; dat doet
+# dan niets, en het team leest alleen reacties van de eigenaar.
 #
 # De workflow gebruikt het eigen token van GitHub (GITHUB_TOKEN), dus de Claude GitHub App is
 # niet nodig. Gevolg: een PR die het team opent, start zelf geen andere workflows. Het team
@@ -23,8 +24,14 @@ on:
   issue_comment:
     types: [created]
 
+# Alleen runs van de eigenaar delen een groep per issue; elk ander event krijgt een eigen
+# groep, zodat een reactie van een ander geen wachtend antwoord van de eigenaar verdringt.
 concurrency:
-  group: team-issue-${{ github.event.issue.number }}
+  group: >-
+    team-issue-${{ github.event.issue.number }}-${{
+      github.event.sender.login == github.repository_owner &&
+      (github.event_name == 'issues' || contains(github.event.comment.body, '@claude')) &&
+      'eigenaar' || github.run_id }}
   cancel-in-progress: false
 
 permissions:
@@ -34,6 +41,7 @@ jobs:
   team:
     if: >-
       github.event.sender.login == github.repository_owner &&
+      github.event.issue.user.login == github.repository_owner &&
       !github.event.issue.pull_request &&
       contains(github.event.issue.labels.*.name, 'team') &&
       (
@@ -52,8 +60,10 @@ jobs:
         with:
           fetch-depth: 0
 
-      - name: Specificatie (wine) naast het project zetten, alleen lezen
-        run: git clone --depth 1 https://github.com/aidanvanlatestein-jpg/MarcsWijnClub.git ../wine
+      - name: Specificatie (wine) naast het project zetten, alleen lezen, zonder photos/
+        run: |
+          git clone --depth 1 --filter=blob:none --sparse https://github.com/aidanvanlatestein-jpg/MarcsWijnClub.git ../wine
+          git -C ../wine sparse-checkout set --no-cone '/*' '!/photos/'
 
       - name: Git-identiteit voor commits van het team
         run: |
